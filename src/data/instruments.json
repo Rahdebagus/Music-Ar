@@ -1,47 +1,47 @@
 [
   {
-    "id": "suling-bambu",
-    "name": "Suling Bambu",
-    "region": "Jawa Barat & Bali",
+    "id": "bambu-sorume-baasi",
+    "name": "Bambu Sorume Baasi",
+    "region": "Kolaka, Sulawesi Tenggara",
     "category": "Aerophone",
     "playMethod": "Ditiup",
     "soundSource": "Getaran kolom udara",
-    "thumbnail": "/assets/instruments/suling-bambu/thumbnail.webp",
-    "image": "/assets/instruments/suling-bambu/instrument.png",
-    "poster": "/assets/instruments/suling-bambu/poster.webp",
+    "thumbnail": "/assets/ar/marker-seruling.png",
+    "image": "/assets/ar/marker-seruling.png",
+    "poster": "/assets/ar/marker-video.png",
     "model": "/assets/seruling_bambu.glb",
     "audio": "/assets/suling-sound.wav",
     "video": "/assets/seruling-video.mp4",
-    "description": "Suling bambu adalah alat musik tiup tradisional yang terbuat dari seruas bambu dengan beberapa lubang nada. Suaranya lembut dan mengalun, sering mengiringi gamelan atau lagu daerah.",
-    "history": "Suling telah dikenal di Nusantara sejak berabad-abad lalu dan berkembang dalam berbagai bentuk, dari suling Sunda berlubang enam hingga suling Bali. Bambu dipilih karena ringan, mudah dibentuk, dan menghasilkan resonansi yang hangat.",
-    "culturalFunction": "Mengiringi tembang Sunda, karawitan, dan upacara adat. Melodinya dianggap menenangkan dan dekat dengan suasana alam.",
-    "howToPlay": "Tiup lubang tiup di ujung suling sambil menutup dan membuka lubang nada dengan jari untuk mengubah tinggi rendahnya nada. Atur tekanan napas agar nada stabil.",
-    "funFact": "Semakin panjang kolom udara di dalam suling, semakin rendah nada yang dihasilkan — itulah sebabnya menutup lebih banyak lubang menghasilkan nada yang lebih rendah.",
+    "description": "Bambu Sorume Baasi adalah alat musik tiup tradisional dari Kolaka, Sulawesi Tenggara. Bentuknya berupa tabung bambu besar dengan satu lubang, dan satu set terdiri dari beberapa tabung dengan panjang berbeda sehingga masing-masing menghasilkan satu nada.",
+    "history": "Dalam bahasa Tolaki, baasi berarti musik bambu. Alat musik ini dikenal pada masyarakat Tolaki Mekongga di wilayah Kolaka dan sempat populer di Sulawesi Tenggara sekitar tahun 1970-an sebelum meredup oleh alat musik modern. Nama Sorume diambil dari anggrek serat khas Kolaka yang menjadi penanda identitas budaya Tolaki. Bahannya umumnya bambu betung berdiameter sekitar 10-17 cm yang dipotong kurang lebih 40 cm, dilubangi, lalu bagian ujungnya dililit rotan agar tidak pecah.",
+    "culturalFunction": "Dimainkan secara berkelompok untuk mengiringi nyanyian dan tarian tradisional, penyambutan tamu, serta acara adat masyarakat Tolaki Mekongga. Karena satu tabung hanya menghasilkan satu nada, para pemain harus meniup bergantian dengan kompak agar melodi utuh terbentuk.",
+    "howToPlay": "Pegang tabung bambu dengan posisi miring, lalu tiup pada lubang di dekat pangkal tabung dengan embusan napas yang stabil dan terarah. Setiap pemain memegang tabung berukuran berbeda dan meniup pada gilirannya mengikuti pola lagu, seperti bermain angklung tetapi dengan cara ditiup.",
+    "funFact": "Semakin panjang tabung bambunya, semakin rendah nada yang dihasilkan. Itulah sebabnya satu set Baasi berisi tabung dengan panjang bertingkat-tingkat, mulai dari suara bass sampai nada yang lebih tinggi.",
     "waveConcept": {
       "waveType": "Gelombang longitudinal",
       "sourceOfVibration": "Kolom udara di dalam tabung bambu",
       "resonator": "Rongga tabung bambu",
       "medium": "Udara",
       "frequencyNote": "Nada ditentukan oleh panjang kolom udara yang bergetar",
-      "description": "Tiupan udara pada lubang tiup membuat kolom udara di dalam tabung bergetar. Getaran ini menghasilkan perubahan tekanan udara yang merambat keluar sebagai gelombang bunyi longitudinal."
+      "description": "Tiupan udara pada lubang tabung membuat kolom udara di dalam bambu bergetar. Getaran ini menghasilkan rapatan dan regangan tekanan udara yang merambat keluar sebagai gelombang bunyi longitudinal. Tabung yang lebih panjang membuat kolom udaranya bergetar lebih lambat, sehingga frekuensinya lebih rendah."
     },
     "parts": [
       {
         "id": "lubang-tiup",
         "name": "Lubang Tiup",
-        "description": "Tempat udara ditiupkan sehingga memicu getaran kolom udara.",
+        "description": "Lubang di dekat pangkal tabung, tempat udara ditiupkan sehingga memicu getaran kolom udara di dalam bambu.",
         "position": { "x": -0.42, "y": 0.12, "z": 0.02 }
-      },
-      {
-        "id": "lubang-nada",
-        "name": "Lubang Nada",
-        "description": "Dibuka-tutup dengan jari untuk mengubah panjang kolom udara dan tinggi nada.",
-        "position": { "x": 0.05, "y": 0.02, "z": 0.02 }
       },
       {
         "id": "tabung-resonansi",
         "name": "Tabung Resonansi",
-        "description": "Badan bambu yang memperkuat getaran udara menjadi bunyi yang terdengar.",
+        "description": "Badan bambu betung yang memperkuat getaran udara menjadi bunyi yang terdengar. Panjang tabung menentukan tinggi rendahnya nada.",
+        "position": { "x": 0.05, "y": 0.02, "z": 0.02 }
+      },
+      {
+        "id": "lilitan-rotan",
+        "name": "Lilitan Rotan",
+        "description": "Rotan yang dililitkan pada ujung tabung agar bambu tidak mudah pecah saat ditiup dan dibawa bermain.",
         "position": { "x": 0.3, "y": -0.05, "z": 0.02 }
       }
     ]

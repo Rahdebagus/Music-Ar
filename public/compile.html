@@ -19,6 +19,14 @@
       h1 { font-size: 20px; margin: 0 0 4px; }
       p { font-size: 14px; color: #57534e; margin: 6px 0; }
       .preview { width: 100%; border-radius: 14px; margin: 14px 0; border: 1px solid #e7e5e4; }
+      .markers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+      .markers figure { margin: 0; text-align: center; }
+      .markers img {
+        width: 100%; height: 92px; object-fit: contain; background: #faf6f1;
+        border: 1px solid #e7e5e4; border-radius: 12px;
+      }
+      .markers figcaption { font-size: 11px; color: #57534e; margin-top: 4px; line-height: 1.3; }
+      .markers b { display: block; color: #0f766e; }
       button {
         width: 100%; border: 0; border-radius: 999px; padding: 14px;
         font-size: 15px; font-weight: 700; cursor: pointer; color: #fff;
@@ -43,14 +51,22 @@
         (dipakai MindAR). Kompilasi berjalan di browser ini.
       </p>
 
-      <img id="preview" class="preview" alt="Gambar target" src="/assets/ar/target-suling.png" />
+      <p>
+        <b>3 marker → 1 alat musik</b> (Bambu Sorume Baasi). Setiap marker
+        membuka tampilan yang berbeda, sesuai urutan di
+        <code>targetRegistry.js</code>:
+      </p>
 
-      <button id="go">⚙️ Kompilasi target bawaan → unduh targets.mind</button>
+      <div class="markers" id="markers"></div>
+
+      <button id="go">⚙️ Kompilasi 3 marker proyek → targets.mind</button>
 
       <label class="alt" style="display:block; text-align:center; padding:12px; border-radius:999px;">
         <span>📁 atau pilih gambar sendiri (urut sesuai targetRegistry)</span>
         <input id="files" type="file" accept="image/*" multiple />
       </label>
+
+      <img id="preview" class="preview" alt="" hidden />
 
       <div class="bar" id="bar"><div id="fill"></div></div>
       <div class="status" id="status"></div>
@@ -61,10 +77,14 @@
       <div class="steps">
         <b>Langkah:</b>
         <ol style="margin:6px 0 0; padding-left:18px;">
-          <li>Klik tombol di atas &amp; tunggu sampai 100%.</li>
+          <li>Klik tombol di atas &amp; tunggu sampai 100% (3 marker ± 1-2 menit).</li>
           <li>Pindahkan <code>targets.mind</code> dari folder Unduhan ke
             <code>public/assets/ar/</code>.</li>
-          <li>Cetak / tampilkan gambar target, buka menu <b>AR</b>, arahkan kamera.</li>
+          <li>Cetak / tampilkan salah satu marker, buka menu <b>AR</b>,
+            arahkan kamera → isinya mengikuti marker yang discan.</li>
+          <li>Ganti marker? Timpa file gambarnya di
+            <code>public/assets/ar/</code> (nama tetap sama), lalu kompilasi
+            ulang di halaman ini.</li>
         </ol>
       </div>
     </div>
@@ -75,6 +95,22 @@
 
       const $ = (id) => document.getElementById(id);
       const bar = $('bar'), fill = $('fill'), status = $('status'), ok = $('ok');
+
+      // Keep this list in the SAME order as the entries (and their
+      // markerImage) in src/features/ar/services/targetRegistry.js — the
+      // array position is the target index MindAR reports on a match.
+      const MARKERS = [
+        { src: '/assets/ar/marker-seruling.png', mode: 'Model 3D' },
+        { src: '/assets/ar/marker-gelombang.png', mode: 'Konsep Bunyi' },
+        { src: '/assets/ar/marker-video.png', mode: 'Video Memainkan' },
+      ];
+
+      $('markers').innerHTML = MARKERS.map(
+        (m, i) => `<figure>
+            <img src="${m.src}" alt="Marker ${i}" />
+            <figcaption><b>index ${i}</b>${m.mode}</figcaption>
+          </figure>`
+      ).join('');
 
       function setProgress(p) {
         bar.style.display = 'block';
@@ -156,10 +192,14 @@
       }
 
       $('go').addEventListener('click', async () => {
-        status.textContent = 'Memuat gambar target…';
-        const img = await loadImage('/assets/ar/target-suling.png');
-        $('preview').src = img.src;
-        compile([img]);
+        status.textContent = `Memuat ${MARKERS.length} marker…`;
+        try {
+          const imgs = [];
+          for (const m of MARKERS) imgs.push(await loadImage(m.src));
+          compile(imgs);
+        } catch (e) {
+          status.textContent = 'Gagal: ' + e.message;
+        }
       });
 
       $('files').addEventListener('change', async (e) => {
@@ -168,7 +208,9 @@
         status.textContent = `Memuat ${files.length} gambar…`;
         const imgs = [];
         for (const f of files) imgs.push(await loadImage(URL.createObjectURL(f)));
-        $('preview').src = imgs[0].src;
+        const p = $('preview');
+        p.src = imgs[0].src;
+        p.hidden = false;
         compile(imgs);
       });
     </script>

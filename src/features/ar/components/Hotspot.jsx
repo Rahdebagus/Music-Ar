@@ -42,7 +42,8 @@ export function Hotspot({ instrumentId, part }) {
         <a-text
           value={part.name}
           align="center"
-          width="1.4"
+          width={Math.min(0.5, 0.06 + part.name.length * 0.028)}
+          wrap-count={part.name.length + 2}
           color="#ffffff"
           position="0 0 0.001"
         ></a-text>

@@ -1,13 +1,13 @@
 [
   {
-    "id": "suling-intro",
-    "instrumentId": "suling-bambu",
-    "title": "Mengenal Suling Bambu",
-    "instrumentName": "Suling Bambu",
+    "id": "baasi-intro",
+    "instrumentId": "bambu-sorume-baasi",
+    "title": "Mengenal Bambu Sorume Baasi",
+    "instrumentName": "Bambu Sorume Baasi",
     "type": "Pengenalan",
     "duration": 95,
-    "poster": "/assets/instruments/suling-bambu/poster.webp",
+    "poster": "/assets/ar/marker-video.png",
     "src": "/assets/seruling-video.mp4",
-    "description": "Pengenalan bentuk, bagian, dan karakter suara suling bambu."
+    "description": "Pengenalan bentuk, bagian, dan karakter suara Bambu Sorume Baasi dari Kolaka, Sulawesi Tenggara."
   }
 ]

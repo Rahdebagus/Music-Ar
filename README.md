@@ -49,17 +49,23 @@ npm run preview
 
 ---
 
-## Agar AR benar-benar berjalan (langkah yang Anda lakukan)
+## Marker AR saat ini (3 marker → 1 alat musik)
 
-Kode AR sudah lengkap, tetapi butuh **aset nyata** yang hanya bisa Anda sediakan:
+Alat musik: **Bambu Sorume Baasi** — Kolaka, Sulawesi Tenggara.
+Setiap marker memunculkan mode yang berbeda:
 
-### 1) `targets.mind` (wajib)
-Kompilasi gambar target menjadi `public/assets/ar/targets.mind`.
-Lihat **`public/assets/ar/README.md`** untuk langkah memakai MindAR Image
-Target Compiler. Urutan gambar harus sama dengan `targetIndex` di
-`src/features/ar/services/targetRegistry.js`.
+| Index | Gambar marker                           | Yang muncul                      |
+| ----- | --------------------------------------- | -------------------------------- |
+| 0     | `public/assets/ar/marker-seruling.png`   | Model 3D + nama alat musik       |
+| 1     | `public/assets/ar/marker-gelombang.png`  | Konsep bunyi (gelombang) + audio |
+| 2     | `public/assets/ar/marker-video.png`      | Video memainkan                  |
 
-Tanpa file ini, halaman AR menampilkan pesan "AR belum dikonfigurasi".
+`public/assets/ar/targets.mind` **sudah dikompilasi** dari ketiga marker itu
+(urutannya sama dengan `src/features/ar/services/targetRegistry.js`), jadi AR
+langsung jalan. Kalau marker diganti, kompilasi ulang lewat `/compile.html` —
+lihat **`public/assets/ar/README.md`**.
+
+Tanpa `targets.mind`, halaman AR menampilkan pesan "AR belum dikonfigurasi".
 
 ### 2) Aset per alat musik (opsional tapi disarankan)
 Letakkan di `public/assets/instruments/<id>/`:
@@ -73,7 +79,7 @@ Letakkan di `public/assets/instruments/<id>/`:
 | `demo.mp4`       | video memainkan (AR mode 3 & halaman video)|
 | `model.glb`      | (opsional) model 3D                        |
 
-`<id>` = nilai `id` pada `src/data/instruments.json` (mis. `suling-bambu`).
+`<id>` = nilai `id` pada `src/data/instruments.json` (mis. `bambu-sorume-baasi`).
 Jika aset belum ada, situs tetap tampil dengan **placeholder** otomatis.
 
 ---

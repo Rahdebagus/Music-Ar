@@ -321,8 +321,8 @@ export function ARScene({ lowPerf = false, preferInstrumentId, onExit }) {
           className="pointer-events-auto absolute inset-x-0 top-0 flex items-center justify-between gap-2 px-3"
           style={{ paddingTop: 'calc(0.6rem + var(--safe-top))' }}
         >
-          <div className="flex items-center gap-2">
-            <span className="rounded-full bg-black/55 px-3 py-1.5 text-sm font-medium text-white backdrop-blur">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="truncate rounded-full bg-black/55 px-3 py-1.5 text-sm font-medium text-white backdrop-blur">
               {activeTarget && modeMeta
                 ? `${modeMeta.icon} ${instrument?.name} · ${modeMeta.label}`
                 : 'Scan Alat Musik'}

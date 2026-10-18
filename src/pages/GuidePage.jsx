@@ -1,11 +1,16 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button.jsx';
+import { getMarkerList } from '@/features/ar/services/targetRegistry.js';
+import { assetUrl } from '@/utils/media.js';
 import { cn } from '@/utils/cn.js';
+
+/** Marker → tampilan AR, langsung dari registry yang dipakai scene AR. */
+const MARKERS = getMarkerList();
 
 const STEPS = [
   'Buka menu AR (tombol "Mulai AR").',
   'Izinkan akses kamera saat browser meminta.',
-  'Arahkan kamera ke gambar target pada modul/poster.',
+  'Arahkan kamera ke salah satu gambar marker pada modul/poster.',
   'Pastikan seluruh gambar terlihat penuh dan pencahayaan cukup.',
   'Tunggu beberapa saat hingga konten AR muncul.',
   'Tekan tombol 🔊 untuk mendengar suara instrumen.',
@@ -40,6 +45,39 @@ export function GuidePage() {
       <p className="mb-5 text-sm text-wood-600">
         Panduan singkat memakai fitur AR dan mengatasi masalah umum.
       </p>
+
+      <section className="card-surface mb-6 p-6">
+        <h2 className="text-lg font-semibold text-wood-900">
+          3 marker, 3 tampilan berbeda
+        </h2>
+        <p className="mt-1 text-sm text-wood-600">
+          Ketiga marker ini untuk alat musik yang sama (Bambu Sorume Baasi).
+          Isi AR mengikuti marker yang kamu scan.
+        </p>
+        <ul className="mt-4 grid gap-3 sm:grid-cols-3">
+          {MARKERS.map((m) => (
+            <li
+              key={m.index}
+              className="flex gap-3 rounded-card border border-stone-100 p-3 sm:flex-col"
+            >
+              <img
+                src={assetUrl(m.markerImage)}
+                alt={`Marker ${m.meta.label}`}
+                loading="lazy"
+                className="h-20 w-20 shrink-0 rounded-xl bg-wood-50 object-contain sm:h-24 sm:w-full"
+              />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-wood-900">
+                  {m.meta.icon} {m.meta.label}
+                </p>
+                <p className="mt-0.5 text-xs leading-snug text-wood-600">
+                  {m.meta.hint}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="card-surface p-6">

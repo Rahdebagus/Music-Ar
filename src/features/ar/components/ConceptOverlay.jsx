@@ -1,11 +1,13 @@
-import { assetUrl } from '@/utils/media.js';
-
 /**
  * Mode 2 — sound/wave concept, rendered inside the A-Frame scene.
- * Shows the instrument, a marked vibration source, concept labels, and
- * light animated "sound wave" rings emanating outward (the low-cost
- * "Pilihan A" visualization). Audio + the Web-Audio waveform live in the
- * HTML overlay (ConceptHud) so text stays sharp and controls stay reliable.
+ * Marks the vibration source on the printed marker and sends animated
+ * "sound wave" rings outward from it, plus short concept labels.
+ * Audio + the Web-Audio waveform live in the HTML overlay (ConceptHud)
+ * so text stays sharp and controls stay reliable.
+ *
+ * No instrument photo is drawn here on purpose: the marker the camera is
+ * pointed at already shows the instrument, so the overlay only adds the
+ * physics layer on top of it.
  *
  * `lowPerf` reduces the number of animated rings on weaker devices.
  */
@@ -16,18 +18,14 @@ export function ConceptOverlay({ instrument, lowPerf = false }) {
 
   return (
     <a-entity>
-      {/* Instrument image, a little smaller, nudged up */}
-      <a-image
-        src={assetUrl(instrument.image)}
-        position="0 0.18 0"
-        width="0.8"
-        height="0.8"
-        material="transparent: true; shader: flat"
-      ></a-image>
-
       {/* Vibration-source marker + emanating wave rings */}
-      <a-entity position="0 -0.05 0.01">
-        <a-circle color="#ef4444" radius="0.03" material="shader: flat"></a-circle>
+      <a-entity position="0 0 0.01">
+        <a-circle
+          color="#ef4444"
+          radius="0.03"
+          material="shader: flat"
+          animation="property: scale; from: 1 1 1; to: 1.5 1.5 1.5; dir: alternate; dur: 700; loop: true; easing: easeInOutSine"
+        ></a-circle>
         {rings.map((_, i) => (
           <a-ring
             key={i}
@@ -42,20 +40,30 @@ export function ConceptOverlay({ instrument, lowPerf = false }) {
         ))}
       </a-entity>
 
-      {/* Concept labels */}
-      <ConceptLabel text={`Sumber: ${wc.sourceOfVibration || '—'}`} position="0 0.66 0" color="#ef4444" />
-      <ConceptLabel text={`Resonator: ${wc.resonator || '—'}`} position="-0.02 -0.52 0" color="#0f766e" />
-      <ConceptLabel text={wc.waveType || 'Gelombang bunyi'} position="0 -0.68 0" color="#115e59" />
+      {/* Concept labels (kept close to the marker so they stay in frame) */}
+      <ConceptLabel text={`Sumber: ${wc.sourceOfVibration || '—'}`} position="0 0.46 0.02" color="#ef4444" />
+      <ConceptLabel text={`Resonator: ${wc.resonator || '—'}`} position="0 -0.4 0.02" color="#0f766e" />
+      <ConceptLabel text={wc.waveType || 'Gelombang bunyi'} position="0 -0.56 0.02" color="#115e59" />
     </a-entity>
   );
 }
 
 function ConceptLabel({ text, position, color = '#0f766e' }) {
-  const width = Math.min(1.3, 0.14 + String(text).length * 0.024);
+  const label = String(text);
+  const width = Math.min(1.3, 0.14 + label.length * 0.024);
   return (
     <a-entity position={position}>
       <a-plane width={width} height="0.13" color={color} opacity="0.9" material="shader: flat"></a-plane>
-      <a-text value={text} align="center" width="1.9" color="#ffffff" position="0 0 0.01"></a-text>
+      {/* wrap-count follows the text length so long labels stay on one line
+          and never spill outside the plane behind them. */}
+      <a-text
+        value={label}
+        align="center"
+        width={width}
+        wrap-count={label.length + 2}
+        color="#ffffff"
+        position="0 0 0.01"
+      ></a-text>
     </a-entity>
   );
 }
