@@ -41,8 +41,9 @@ export function registerARComponents() {
       orient: { type: 'vec3', default: { x: 0, y: 0, z: 0 } },
       offset: { type: 'vec3', default: { x: 0, y: 0, z: 0.1 } },
       gestures: { default: true },
-      minScale: { default: 0.03 },
-      maxScale: { default: 10 },
+      placeholderDelay: { default: 6000 },
+      minScale: { default: 0.15 },
+      maxScale: { default: 6 },
     },
 
     init() {
@@ -58,9 +59,54 @@ export function registerARComponents() {
       this._retries = 0;
 
       this._onLoaded = () => this._onModel();
+      this._onModelError = () => this._showPlaceholder();
       this.el.addEventListener('model-loaded', this._onLoaded);
+      this.el.addEventListener('model-error', this._onModelError);
       if (this.data.gestures) this._bind();
       if (this.el.getObject3D('mesh')) this._onModel();
+
+      // If the GLB never arrives (404, blocked MIME type, dead connection),
+      // put a simple bamboo tube on the marker instead of leaving it empty.
+      this._placeholderTimer = setTimeout(() => {
+        if (!this.el.getObject3D('mesh')) this._showPlaceholder();
+      }, this.data.placeholderDelay);
+    },
+
+    /** Primitive stand-in so the marker is never blank. Removed if the real
+     *  model turns up later. */
+    _showPlaceholder() {
+      if (this.el.getObject3D('placeholder') || this.el.getObject3D('mesh')) return;
+      const fit = this.data.fit;
+      const color = new THREE.Color(this.data.color);
+      const group = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(fit * 0.1, fit * 0.1, fit, 24),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.85 })
+      );
+      group.add(body);
+      const bandMat = new THREE.MeshStandardMaterial({
+        color: color.clone().multiplyScalar(0.8),
+        roughness: 0.9,
+      });
+      [-0.3, 0.12].forEach((y) => {
+        const band = new THREE.Mesh(
+          new THREE.CylinderGeometry(fit * 0.107, fit * 0.107, fit * 0.03, 24),
+          bandMat
+        );
+        band.position.y = fit * y;
+        group.add(band);
+      });
+      const hole = new THREE.Mesh(
+        new THREE.CircleGeometry(fit * 0.035, 20),
+        new THREE.MeshBasicMaterial({ color: 0x3a2a16 })
+      );
+      hole.position.set(0, -fit * 0.12, fit * 0.1);
+      group.add(hole);
+
+      this.el.setObject3D('placeholder', group);
+      this.base = 1 * this.data.scale; // the group is already in fit units
+      this._apply();
+      this.el.emit('ar-model-placeholder', null, true);
     },
 
     _onModel() {
@@ -69,6 +115,8 @@ export function registerARComponents() {
         if (this._retries++ < 15) setTimeout(() => this._onModel(), 150);
         return;
       }
+      clearTimeout(this._placeholderTimer);
+      if (this.el.getObject3D('placeholder')) this.el.removeObject3D('placeholder');
       // Solid material avoids magenta PBR texture issues in this three build.
       if (this.data.solid) {
         const solid = new THREE.MeshStandardMaterial({
@@ -143,6 +191,18 @@ export function registerARComponents() {
       this._apply();
     },
 
+    /** Button-driven zoom — pinch is not reliable on every phone/browser. */
+    zoomBy(step) {
+      this.factor = this._clampFactor(this.factor * step);
+      this._apply();
+    },
+
+    /** Button-driven turn, in degrees around the model's vertical axis. */
+    rotateBy(deg) {
+      this.rotY += deg;
+      this._apply();
+    },
+
     _clampFactor(f) {
       return Math.max(this.data.minScale, Math.min(this.data.maxScale, f));
     },
@@ -154,9 +214,22 @@ export function registerARComponents() {
     },
 
     _bind() {
-      const canvas =
-        this.el.sceneEl.canvas || this.el.sceneEl.renderer?.domElement;
-      if (!canvas) return;
+      const scene = this.el.sceneEl;
+      const canvas = scene.canvas || scene.renderer?.domElement;
+      if (!canvas) {
+        // The canvas may not exist yet when this entity initialises; without
+        // this retry the drag/pinch listeners would never be attached at all.
+        if (!this._waitingForCanvas) {
+          this._waitingForCanvas = true;
+          const retry = () => {
+            this._waitingForCanvas = false;
+            this._bind();
+          };
+          scene.addEventListener('render-target-loaded', retry, { once: true });
+          scene.addEventListener('loaded', retry, { once: true });
+        }
+        return;
+      }
       this.canvas = canvas;
 
       this.onTouchStart = (e) => {
@@ -215,7 +288,9 @@ export function registerARComponents() {
     },
 
     remove() {
+      clearTimeout(this._placeholderTimer);
       this.el.removeEventListener('model-loaded', this._onLoaded);
+      this.el.removeEventListener('model-error', this._onModelError);
       const c = this.canvas;
       if (!c) return;
       c.removeEventListener('touchstart', this.onTouchStart);

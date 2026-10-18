@@ -187,6 +187,26 @@ export function ARScene({ lowPerf = false, preferInstrumentId, onExit }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTarget?.index]);
 
+  /** The ar-model-control on the currently visible target, if it has one. */
+  const activeModelControl = useCallback(() => {
+    if (activeTarget == null) return null;
+    const el = sceneRef.current?.querySelector(
+      `[data-target-index="${activeTarget.index}"] [ar-model-control]`
+    );
+    return el?.components?.['ar-model-control'] || null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTarget?.index, sceneRef]);
+
+  const handleZoom = useCallback(
+    (step) => activeModelControl()?.zoomBy(step),
+    [activeModelControl]
+  );
+
+  const handleRotate = useCallback(
+    (deg) => activeModelControl()?.rotateBy(deg),
+    [activeModelControl]
+  );
+
   const handleReset = useCallback(() => {
     audio.stop();
     const v = activeVideoEl();
@@ -400,12 +420,15 @@ export function ARScene({ lowPerf = false, preferInstrumentId, onExit }) {
           <ARToolbar
             showAudio={!!instrument?.audio}
             showVideo={!!instrument?.video}
+            showModel={mode === AR_MODES.INSTRUMENT && !!instrument?.model}
             audioPlaying={audio.playing}
             videoPlaying={videoPlaying}
             muted={muted}
             onToggleAudio={toggleAudio}
             onToggleVideo={toggleVideo}
             onToggleMute={toggleMute}
+            onZoom={handleZoom}
+            onRotate={handleRotate}
             onInfo={() => {
               setSelectedPart(null);
               setInfoOpen(true);

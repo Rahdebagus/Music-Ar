@@ -64,11 +64,16 @@ export function InstrumentOverlay({ instrument }) {
       {hasModel ? (
         // `ar-model-control` centers the model on the marker and fits it to
         // the marker's width on load; the user then rotates (drag) and
-        // scales (pinch/wheel). Model's own long axis is vertical, so no
-        // base rotation is needed — it stands upright on the marker.
+        // scales (pinch/wheel/buttons). Model's own long axis is vertical,
+        // so no base rotation is needed — it stands upright on the marker.
+        // position/scale are also set as plain attributes: if the component
+        // ever fails to initialise, the raw GLB (≈4.8 units, origin far off
+        // to one side) would otherwise land completely off the marker.
         <a-gltf-model
           src={assetUrl(instrument.model)}
-          ar-model-control="fit: 1.15"
+          position="0 0 0.1"
+          scale="0.3 0.3 0.3"
+          ar-model-control="fit: 1.6"
         ></a-gltf-model>
       ) : (
         <>
@@ -86,9 +91,11 @@ export function InstrumentOverlay({ instrument }) {
         </>
       )}
 
-      {/* Name banner above the target. Width follows the name so long names
-          stay on one line and inside the plate behind them. */}
-      <a-entity position="0 0.62 0.12">
+      {/* Name banner above the target — clear of the (now marker-sized)
+          model and in front of it in z, so it never ends up hidden behind
+          the bamboo. Width follows the name so long names stay on one line
+          and inside the plate behind them. */}
+      <a-entity position="0 0.88 0.3">
         <a-plane
           width={Math.max(0.7, 0.12 + instrument.name.length * 0.055)}
           height="0.16"

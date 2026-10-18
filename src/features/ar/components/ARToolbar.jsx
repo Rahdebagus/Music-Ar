@@ -9,11 +9,14 @@ import { cn } from '@/utils/cn.js';
 export function ARToolbar({
   showAudio,
   showVideo,
+  showModel,
   audioPlaying,
   videoPlaying,
   onToggleAudio,
   onToggleVideo,
   onToggleMute,
+  onZoom,
+  onRotate,
   muted,
   onInfo,
   onReset,
@@ -23,6 +26,17 @@ export function ARToolbar({
       className="pointer-events-auto absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 px-4 pb-6"
       style={{ paddingBottom: 'calc(1.5rem + var(--safe-bottom))' }}
     >
+      {/* Model controls: buttons as well as gestures, because pinch-zoom is
+          unreliable on some phone browsers. */}
+      {showModel && (
+        <div className="flex items-center gap-2 rounded-full bg-black/55 p-2 backdrop-blur">
+          <ToolButton label="Perkecil" icon="➖" onClick={() => onZoom(1 / 1.25)} />
+          <ToolButton label="Perbesar" icon="➕" onClick={() => onZoom(1.25)} />
+          <ToolButton label="Putar ↺" icon="⟲" onClick={() => onRotate(-30)} />
+          <ToolButton label="Putar ↻" icon="⟳" onClick={() => onRotate(30)} />
+        </div>
+      )}
+
       <div className="flex items-center gap-2 rounded-full bg-black/55 p-2 backdrop-blur">
         {showAudio && (
           <ToolButton
