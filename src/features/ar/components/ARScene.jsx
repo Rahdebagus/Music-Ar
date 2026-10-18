@@ -197,9 +197,11 @@ export function ARScene({ lowPerf = false, preferInstrumentId, onExit }) {
       }
     }
     if (activeTarget != null) hidePlane(activeTarget.index);
-    // Reset the 3D model's rotation/scale back to the fitted default.
-    const modelEl = sceneRef.current?.querySelector('[ar-model-control]');
-    modelEl?.components?.['ar-model-control']?.resetTransform();
+    // Reset every model's rotation/scale back to the fitted default (each
+    // target entity has its own, so a single querySelector would miss them).
+    sceneRef.current
+      ?.querySelectorAll('[ar-model-control]')
+      .forEach((el) => el.components?.['ar-model-control']?.resetTransform());
     setInfoOpen(false);
     setSelectedPart(null);
     resetTracking();
@@ -269,13 +271,13 @@ export function ARScene({ lowPerf = false, preferInstrumentId, onExit }) {
             raycaster="objects: .ar-hotspot; far: 10000"
           ></a-camera>
 
-          {/* Bright, even lighting so the model is clearly visible on any
-              device / room (scenes have no lights by default). Virtual lights
-              illuminate the model regardless of the real room's darkness. */}
-          <a-entity light="type: ambient; intensity: 1.6"></a-entity>
-          <a-entity light="type: hemisphere; color: #ffffff; groundColor: #b8a98f; intensity: 1.0"></a-entity>
-          <a-entity light="type: directional; intensity: 1.3" position="1 2 1"></a-entity>
-          <a-entity light="type: directional; intensity: 0.7" position="-1 1 -1"></a-entity>
+          {/* Even lighting so the model reads in any room (scenes have no
+              lights by default). Kept moderate: at full blast the bamboo
+              colour washes out to pale yellow. */}
+          <a-entity light="type: ambient; intensity: 0.45"></a-entity>
+          <a-entity light="type: hemisphere; color: #ffffff; groundColor: #b8a98f; intensity: 0.3"></a-entity>
+          <a-entity light="type: directional; intensity: 0.75" position="1 2 1"></a-entity>
+          <a-entity light="type: directional; intensity: 0.3" position="-1 1 -1"></a-entity>
 
           {indices.map((i) => {
             const cfg = getTargetConfig(i);

@@ -1,13 +1,12 @@
+import { assetUrl } from '@/utils/media.js';
+
 /**
  * Mode 2 — sound/wave concept, rendered inside the A-Frame scene.
- * Marks the vibration source on the printed marker and sends animated
- * "sound wave" rings outward from it, plus short concept labels.
- * Audio + the Web-Audio waveform live in the HTML overlay (ConceptHud)
- * so text stays sharp and controls stay reliable.
- *
- * No instrument photo is drawn here on purpose: the marker the camera is
- * pointed at already shows the instrument, so the overlay only adds the
- * physics layer on top of it.
+ * Shows the same 3D instrument as mode 1 (smaller, not draggable so it
+ * cannot fight the main model's gestures), marks the vibration source and
+ * sends animated "sound wave" rings outward from it. Audio + the Web-Audio
+ * waveform live in the HTML overlay (ConceptHud) so text stays sharp and
+ * controls stay reliable.
  *
  * `lowPerf` reduces the number of animated rings on weaker devices.
  */
@@ -18,8 +17,15 @@ export function ConceptOverlay({ instrument, lowPerf = false }) {
 
   return (
     <a-entity>
+      {instrument.model && (
+        <a-gltf-model
+          src={assetUrl(instrument.model)}
+          ar-model-control="fit: 0.62; gestures: false; offset: 0 0.07 0.08"
+        ></a-gltf-model>
+      )}
+
       {/* Vibration-source marker + emanating wave rings */}
-      <a-entity position="0 0 0.01">
+      <a-entity position="0 -0.08 0.12">
         <a-circle
           color="#ef4444"
           radius="0.03"
@@ -40,10 +46,10 @@ export function ConceptOverlay({ instrument, lowPerf = false }) {
         ))}
       </a-entity>
 
-      {/* Concept labels (kept close to the marker so they stay in frame) */}
-      <ConceptLabel text={`Sumber: ${wc.sourceOfVibration || '—'}`} position="0 0.46 0.02" color="#ef4444" />
-      <ConceptLabel text={`Resonator: ${wc.resonator || '—'}`} position="0 -0.4 0.02" color="#0f766e" />
-      <ConceptLabel text={wc.waveType || 'Gelombang bunyi'} position="0 -0.56 0.02" color="#115e59" />
+      {/* Concept labels — kept inside the marker so they stay in frame.
+          The wave type is already in the HTML HUD, so it is not repeated. */}
+      <ConceptLabel text={`Sumber: ${wc.sourceOfVibration || '—'}`} position="0 0.42 0.14" color="#ef4444" />
+      <ConceptLabel text={`Resonator: ${wc.resonator || '—'}`} position="0 -0.42 0.14" color="#0f766e" />
     </a-entity>
   );
 }

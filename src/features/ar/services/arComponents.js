@@ -5,11 +5,20 @@
  * `ar-model-control` on an <a-gltf-model>:
  *   - On load: replaces materials with a solid, reliably-rendered color
  *     (some PBR textures render as magenta in this three build).
- *   - Applies a fixed base scale + base orientation (kept simple/robust — no
- *     bounding-box recentering, which previously flung the model off-screen).
- *   - Touch: one finger rotates, two fingers pinch to scale.
+ *   - Centers the model on the marker and scales it so its longest side is
+ *     `fit` marker-widths (the marker is 1 unit wide). Without this the GLB
+ *     sits wherever its author left the origin — this one is centred at
+ *     x ≈ -1.9 in model space and ends up almost entirely off the marker,
+ *     which looks like "the 3D model never showed up".
+ *   - Touch: one finger rotates, two fingers pinch to scale (`gestures: false`
+ *     for a decorative copy that should not fight the main model).
  *   - Mouse (desktop): drag to rotate, wheel to scale.
  *   - resetTransform(): back to the default pose.
+ *
+ * The measurement is done in the entity's own space (each geometry box is
+ * mapped through `inverse(el.object3D.matrixWorld) * mesh.matrixWorld`), so
+ * the marker's tracking matrix can never leak into it — that is what made an
+ * earlier recentring attempt fling the model off-screen.
  */
 export function registerARComponents() {
   const AFRAME = typeof window !== 'undefined' ? window.AFRAME : null;
@@ -18,9 +27,18 @@ export function registerARComponents() {
 
   AFRAME.registerComponent('ar-model-control', {
     schema: {
-      scale: { default: 0.3 }, // fixed base scale (uniform)
-      color: { type: 'color', default: '#c9a66b' },
-      orient: { type: 'vec3', default: { x: 0, y: 0, z: 90 } },
+      // Longest side of the model, in marker widths (marker width = 1).
+      fit: { default: 1 },
+      // Extra multiplier on top of the fitted scale, and the fallback base
+      // scale if the model's bounding box cannot be measured.
+      scale: { default: 1 },
+      // `solid: false` keeps the GLB's own PBR textures. They rendered as
+      // magenta on the test device, hence the solid-colour default.
+      solid: { default: true },
+      color: { type: 'color', default: '#bf9350' },
+      orient: { type: 'vec3', default: { x: 0, y: 0, z: 0 } },
+      offset: { type: 'vec3', default: { x: 0, y: 0, z: 0.1 } },
+      gestures: { default: true },
       minScale: { default: 0.03 },
       maxScale: { default: 10 },
     },
@@ -39,7 +57,7 @@ export function registerARComponents() {
 
       this._onLoaded = () => this._onModel();
       this.el.addEventListener('model-loaded', this._onLoaded);
-      this._bind();
+      if (this.data.gestures) this._bind();
       if (this.el.getObject3D('mesh')) this._onModel();
     },
 
@@ -50,20 +68,58 @@ export function registerARComponents() {
         return;
       }
       // Solid material avoids magenta PBR texture issues in this three build.
-      const solid = new THREE.MeshStandardMaterial({
-        color: new THREE.Color(this.data.color),
-        roughness: 0.8,
-        metalness: 0.0,
-      });
-      mesh.traverse((o) => {
-        if (o.isMesh) o.material = solid;
-      });
+      if (this.data.solid) {
+        const solid = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(this.data.color),
+          roughness: 0.85,
+          metalness: 0.0,
+        });
+        mesh.traverse((o) => {
+          if (o.isMesh) o.material = solid;
+        });
+      }
+      this._centerAndFit(mesh);
       this._apply();
+    },
+
+    /** Move the model's bounding-box centre onto the marker origin and work
+     *  out the scale that makes its longest side `fit` marker-widths. */
+    _centerAndFit(mesh) {
+      const obj = this.el.object3D;
+      mesh.position.set(0, 0, 0);
+      obj.updateMatrixWorld(true);
+
+      // Each geometry box, expressed in the entity's own space — free of the
+      // marker/tracking transform above us.
+      const toLocal = new THREE.Matrix4().copy(obj.matrixWorld).invert();
+      const box = new THREE.Box3();
+      const tmp = new THREE.Matrix4();
+      mesh.traverse((o) => {
+        if (!o.isMesh || !o.geometry) return;
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+        if (!o.geometry.boundingBox) return;
+        o.updateWorldMatrix(true, false);
+        box.union(
+          o.geometry.boundingBox
+            .clone()
+            .applyMatrix4(tmp.multiplyMatrices(toLocal, o.matrixWorld))
+        );
+      });
+      if (box.isEmpty()) return; // keep the fallback base scale
+
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z);
+      if (!Number.isFinite(maxDim) || maxDim <= 0) return;
+
+      mesh.position.copy(center).negate();
+      this.base = (this.data.fit / maxDim) * this.data.scale;
     },
 
     _apply() {
       const obj = this.el.object3D;
-      obj.position.set(0, 0, 0.1);
+      const o0 = this.data.offset;
+      obj.position.set(o0.x, o0.y, o0.z);
       const s = this.base * this.factor;
       obj.scale.set(s, s, s);
 

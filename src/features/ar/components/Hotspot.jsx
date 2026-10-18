@@ -62,14 +62,13 @@ export function InstrumentOverlay({ instrument }) {
   return (
     <a-entity>
       {hasModel ? (
-        // Centered on the target; user rotates (drag) & scales (pinch/wheel)
-        // via the `ar-model-control` component (auto-centers + fits on load).
+        // `ar-model-control` centers the model on the marker and fits it to
+        // the marker's width on load; the user then rotates (drag) and
+        // scales (pinch/wheel). Model's own long axis is vertical, so no
+        // base rotation is needed — it stands upright on the marker.
         <a-gltf-model
           src={assetUrl(instrument.model)}
-          position="0 0 0.1"
-          rotation="0 0 90"
-          scale="0.3 0.3 0.3"
-          ar-model-control="scale: 0.3; orient: 0 0 90"
+          ar-model-control="fit: 1.15"
         ></a-gltf-model>
       ) : (
         <>
@@ -87,13 +86,21 @@ export function InstrumentOverlay({ instrument }) {
         </>
       )}
 
-      {/* Name banner above the target */}
-      <a-entity position="0 0.62 0">
-        <a-plane width="1.1" height="0.16" color="#0f766e" opacity="0.9" material="shader: flat"></a-plane>
+      {/* Name banner above the target. Width follows the name so long names
+          stay on one line and inside the plate behind them. */}
+      <a-entity position="0 0.62 0.12">
+        <a-plane
+          width={Math.max(0.7, 0.12 + instrument.name.length * 0.055)}
+          height="0.16"
+          color="#0f766e"
+          opacity="0.9"
+          material="shader: flat"
+        ></a-plane>
         <a-text
           value={instrument.name}
           align="center"
-          width="2"
+          width={Math.max(0.7, 0.12 + instrument.name.length * 0.055)}
+          wrap-count={instrument.name.length + 2}
           color="#ffffff"
           position="0 0 0.01"
         ></a-text>
