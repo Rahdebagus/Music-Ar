@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ensureMindAR } from '../services/scriptLoader.js';
 import { registerARComponents } from '../services/arComponents.js';
-import { TARGETS_MIND_PATH, getTargetConfig } from '../services/targetRegistry.js';
+import {
+  TARGETS_MIND_PATH,
+  getTargetConfig,
+  getTargetCount,
+} from '../services/targetRegistry.js';
 import { assetUrl } from '@/utils/media.js';
 import { canRunAR, isSecureContextForCamera } from '@/utils/device.js';
 
@@ -19,13 +23,39 @@ import { canRunAR, isSecureContextForCamera } from '@/utils/device.js';
  * The <a-scene> is only rendered once `sceneMounted` is true, so the camera
  * is never initialized before the user asks for it.
  */
+/**
+ * How many targets a compiled .mind holds, read from its msgpack header
+ * ("dataList" followed by the array marker). Returns null if the shape is
+ * unexpected — the caller then just skips the check.
+ */
+function countMindTargets(bytes) {
+  const needle = [0x64, 0x61, 0x74, 0x61, 0x4c, 0x69, 0x73, 0x74]; // "dataList"
+  const limit = Math.min(bytes.length - needle.length - 3, 128);
+  for (let i = 0; i < limit; i++) {
+    let hit = true;
+    for (let j = 0; j < needle.length; j++) {
+      if (bytes[i + j] !== needle[j]) {
+        hit = false;
+        break;
+      }
+    }
+    if (!hit) continue;
+    const marker = bytes[i + needle.length];
+    if (marker >= 0x90 && marker <= 0x9f) return marker - 0x90; // fixarray
+    if (marker === 0xdc) return (bytes[i + needle.length + 1] << 8) | bytes[i + needle.length + 2];
+    return null;
+  }
+  return null;
+}
+
 export function useMindAR({ onTargetFound, onTargetLost, onCameraReady } = {}) {
   const sceneRef = useRef(null);
   const startedRef = useRef(false);
   const listenersRef = useRef([]);
 
   const [status, setStatus] = useState('idle'); // idle|checking|starting|scanning|error|stopped
-  const [errorType, setErrorType] = useState(null); // unsupported|no-mind|camera|load
+  const [errorType, setErrorType] = useState(null); // unsupported|no-mind|stale-mind|camera|load
+  const [mindTargetCount, setMindTargetCount] = useState(null);
   const [sceneMounted, setSceneMounted] = useState(false);
   const [activeTargetIndex, setActiveTargetIndex] = useState(null);
 
@@ -77,7 +107,10 @@ export function useMindAR({ onTargetFound, onTargetLost, onCameraReady } = {}) {
     }
 
     setStatus('checking');
-    // Verify the compiled target file is actually present & binary.
+    // Verify the compiled target file is present, binary, and holds every
+    // marker this build expects. A server still serving an older
+    // targets.mind detects nothing at all, which is impossible to tell apart
+    // from "bad lighting" on the device — so say it out loud instead.
     try {
       const res = await fetch(assetUrl(TARGETS_MIND_PATH), { cache: 'no-store' });
       const type = res.headers.get('content-type') || '';
@@ -85,6 +118,20 @@ export function useMindAR({ onTargetFound, onTargetLost, onCameraReady } = {}) {
         setErrorType('no-mind');
         setStatus('error');
         return;
+      }
+      if (res.body?.getReader) {
+        // Only the first chunk is needed for the header; drop the rest so
+        // the file isn't downloaded twice (MindAR fetches it itself).
+        const reader = res.body.getReader();
+        const { value } = await reader.read();
+        reader.cancel().catch(() => {});
+        const count = value ? countMindTargets(value) : null;
+        if (count != null && count < getTargetCount()) {
+          setMindTargetCount(count);
+          setErrorType('stale-mind');
+          setStatus('error');
+          return;
+        }
       }
     } catch {
       setErrorType('no-mind');
@@ -196,6 +243,7 @@ export function useMindAR({ onTargetFound, onTargetLost, onCameraReady } = {}) {
     sceneRef,
     status,
     errorType,
+    mindTargetCount,
     sceneMounted,
     activeTargetIndex,
     activeTarget: activeTargetIndex == null

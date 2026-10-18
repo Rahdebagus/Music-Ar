@@ -5,6 +5,7 @@ import { useTargetTracking } from '../hooks/useTargetTracking.js';
 import {
   AR_MODES,
   getTargetConfig,
+  getTargetCount,
   getTargetIndices,
 } from '../services/targetRegistry.js';
 import { getInstrumentById } from '@/features/instruments/instrumentService.js';
@@ -78,6 +79,7 @@ export function ARScene({ lowPerf = false, preferInstrumentId, onExit }) {
     sceneRef,
     status,
     errorType,
+    mindTargetCount,
     activeTarget,
     sceneMounted,
     requestStart,
@@ -372,7 +374,12 @@ export function ARScene({ lowPerf = false, preferInstrumentId, onExit }) {
 
         {/* Error states */}
         {status === 'error' && (
-          <ARError errorType={errorType} onRetry={handleRetry} onExit={() => handleExit()} />
+          <ARError
+            errorType={errorType}
+            mindTargetCount={mindTargetCount}
+            onRetry={handleRetry}
+            onExit={() => handleExit()}
+          />
         )}
 
         {/* Scan guide */}
@@ -433,6 +440,13 @@ const ERROR_CONTENT = {
     retry: true,
     compileLink: true,
   },
+  'stale-mind': {
+    icon: '🗃️',
+    title: 'File marker di server masih versi lama',
+    body: 'File "targets.mind" yang dimuat hanya berisi sebagian marker, jadi marker yang discan tidak akan terdeteksi. Unggah ulang isi folder public/assets/ar/ (terutama targets.mind) ke server, lalu muat ulang halaman ini.',
+    retry: true,
+    compileLink: true,
+  },
   camera: {
     icon: '📷',
     title: 'Akses kamera diperlukan',
@@ -447,7 +461,7 @@ const ERROR_CONTENT = {
   },
 };
 
-function ARError({ errorType, onRetry, onExit }) {
+function ARError({ errorType, mindTargetCount, onRetry, onExit }) {
   const c = ERROR_CONTENT[errorType] || ERROR_CONTENT.load;
   return (
     <div className="pointer-events-auto absolute inset-0 grid place-items-center bg-black/80 px-6">
@@ -455,6 +469,11 @@ function ARError({ errorType, onRetry, onExit }) {
         <div className="text-4xl">{c.icon}</div>
         <h2 className="mt-3 text-lg font-bold text-wood-900">{c.title}</h2>
         <p className="mt-2 text-sm text-wood-600">{c.body}</p>
+        {errorType === 'stale-mind' && mindTargetCount != null && (
+          <p className="mt-2 rounded-xl bg-wood-100 px-3 py-2 text-xs font-semibold text-wood-700">
+            Terbaca {mindTargetCount} marker, seharusnya {getTargetCount()}.
+          </p>
+        )}
         {c.compileLink && (
           <a
             href="/compile.html"

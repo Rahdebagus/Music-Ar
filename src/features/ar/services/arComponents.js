@@ -29,9 +29,11 @@ export function registerARComponents() {
     schema: {
       // Longest side of the model, in marker widths (marker width = 1).
       fit: { default: 1 },
-      // Extra multiplier on top of the fitted scale, and the fallback base
-      // scale if the model's bounding box cannot be measured.
+      // Extra multiplier on top of the fitted scale.
       scale: { default: 1 },
+      // Used only if the bounding box cannot be measured; keeps an
+      // unmeasurable model small and on-marker instead of 5 units wide.
+      fallbackScale: { default: 0.22 },
       // `solid: false` keeps the GLB's own PBR textures. They rendered as
       // magenta on the test device, hence the solid-colour default.
       solid: { default: true },
@@ -44,7 +46,7 @@ export function registerARComponents() {
     },
 
     init() {
-      this.base = this.data.scale;
+      this.base = this.data.fallbackScale * this.data.scale;
       this.factor = 1;
       this.rotX = 0;
       this.rotY = 0;
