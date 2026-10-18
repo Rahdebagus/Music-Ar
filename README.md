@@ -57,7 +57,7 @@ Setiap marker memunculkan mode yang berbeda:
 | Index | Gambar marker                           | Yang muncul                      |
 | ----- | --------------------------------------- | -------------------------------- |
 | 0     | `public/assets/ar/marker-seruling.png`   | Model 3D + nama alat musik       |
-| 1     | `public/assets/ar/marker-gelombang.png`  | Konsep bunyi (gelombang) + audio |
+| 1     | `public/assets/ar/marker-gelombang.jpeg` | Konsep bunyi (gelombang) + audio |
 | 2     | `public/assets/ar/marker-video.png`      | Video memainkan                  |
 
 `public/assets/ar/targets.mind` **sudah dikompilasi** dari ketiga marker itu

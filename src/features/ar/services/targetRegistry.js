@@ -13,8 +13,14 @@
  * content:
  *
  *   index 0 → public/assets/ar/marker-seruling.png   → model 3D
- *   index 1 → public/assets/ar/marker-gelombang.png  → konsep gelombang bunyi
+ *   index 1 → public/assets/ar/marker-gelombang.jpeg → konsep gelombang bunyi
  *   index 2 → public/assets/ar/marker-video.png      → video memainkan
+ *
+ * These are the three marker pictures as supplied. Note that the gelombang
+ * photo is a smooth object on a near-blank background, which gives MindAR
+ * few feature points: it is matched reliably only when the printed picture
+ * nearly fills the camera frame and is held square-on (measured: 1 of 5
+ * framings). Scan it from closer and parallel to the paper.
  *
  * The index order MUST match the image order used when compiling
  * targets.mind (see public/compile.html — the built-in button compiles
@@ -59,7 +65,7 @@ export const targetRegistry = {
   1: {
     instrumentId: INSTRUMENT_ID,
     mode: AR_MODES.CONCEPT,
-    markerImage: '/assets/ar/marker-gelombang.png',
+    markerImage: '/assets/ar/marker-gelombang.jpeg',
   },
   2: {
     instrumentId: INSTRUMENT_ID,

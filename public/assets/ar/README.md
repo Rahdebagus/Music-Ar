@@ -16,14 +16,21 @@ urutan gambar saat kompilasi dan dengan `src/features/ar/services/targetRegistry
 | Index | Gambar marker (dicetak) | Yang muncul saat discan          |
 | ----- | ----------------------- | -------------------------------- |
 | 0     | `marker-seruling.png`   | Model 3D + nama alat musik       |
-| 1     | `marker-gelombang.png`  | Konsep bunyi (gelombang) + audio |
+| 1     | `marker-gelombang.jpeg` | Konsep bunyi (gelombang) + audio |
 | 2     | `marker-video.png`      | Video memainkan                  |
 
-`marker-gelombang.jpeg` adalah **foto asli** yang dipakai di dalam kartu
-`marker-gelombang.png`. Foto polosnya sendiri hampir tidak bisa dilacak MindAR
-(titik fiturnya terlalu sedikit, hanya terdeteksi kalau gambar memenuhi layar
-dan benar-benar lurus), jadi yang **dicetak dan dikompilasi adalah versi kartu
-`.png`**, bukan `.jpeg`-nya.
+### Catatan tracking untuk `marker-gelombang.jpeg`
+
+Foto ini objek mulus di atas latar hampir polos, jadi titik fitur yang bisa
+dipakai MindAR sedikit (9 dan 4 titik tracking, dibanding 24/17 pada
+`marker-seruling.png`). Hasil uji pencocokan: dari 5 variasi jarak/kemiringan,
+hanya cocok saat gambar **memenuhi layar dan dipegang lurus**.
+
+Cara memakainya: cetak besar, dekatkan kamera sampai gambar hampir memenuhi
+layar, dan jaga HP sejajar dengan kertas. Kalau mau yang lebih mudah dilacak,
+pakai gambar bergaya kartu (foto + teks + bingkai) — contohnya ada di
+`public/marker-gelombang.png`; tinggal pindahkan ke folder ini, ganti nama file
+di `targetRegistry.js` + `compile.html`, lalu kompilasi ulang.
 
 `targets.mind` di folder ini sudah berisi ketiga marker tersebut, jadi normalnya
 tidak perlu kompilasi ulang.
@@ -46,6 +53,6 @@ tidak perlu kompilasi ulang.
 - Pencahayaan rata, seluruh gambar terlihat kamera, kamera jangan terlalu jauh.
 - Marker dengan banyak detail/kontras (teks, bingkai, garis tegas) jauh lebih
   mudah dilacak daripada foto objek polos di atas latar kosong. Kalau mau
-  mengganti marker, pakai gambar bergaya kartu seperti `marker-gelombang.png`.
+  mengganti marker, pakai gambar bergaya kartu (foto + teks + bingkai).
 - `target-suling.png` adalah target uji bawaan lama; tidak dipakai lagi oleh
   `targets.mind` saat ini.
