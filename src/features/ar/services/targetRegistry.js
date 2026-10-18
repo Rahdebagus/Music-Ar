@@ -12,15 +12,20 @@
  * different experience, so scanning a different picture shows different
  * content:
  *
- *   index 0 → public/assets/ar/marker-seruling.png   → model 3D
- *   index 1 → public/assets/ar/marker-gelombang.jpeg → konsep gelombang bunyi
- *   index 2 → public/assets/ar/marker-video.png      → video memainkan
+ *   index 0 → public/assets/ar/marker-seruling-kartu.png  → model 3D
+ *   index 1 → public/assets/ar/marker-gelombang-kartu.png → konsep gelombang
+ *   index 2 → public/assets/ar/marker-video.png           → video memainkan
  *
- * These are the three marker pictures as supplied. Note that the gelombang
- * photo is a smooth object on a near-blank background, which gives MindAR
- * few feature points: it is matched reliably only when the printed picture
- * nearly fills the camera frame and is held square-on (measured: 1 of 5
- * framings). Scan it from closer and parallel to the paper.
+ * Markers 0 and 1 are "cards": the user's own photo inside a frame, with a
+ * title, caption and graphics around it. The bare photos tracked badly —
+ * a smooth object on a near-blank background gives MindAR very few feature
+ * points (the gelombang photo matched in 1 of 7 framings, and failed at a
+ * 5° tilt). The text and hard edges on the cards fix that. The original
+ * photos stay in this folder as the source images for the cards.
+ *
+ * Cards are portrait (1000x1400) on purpose: the 3D model is fitted to the
+ * marker WIDTH, so a marker taller than it is wide keeps the model inside
+ * the printed area.
  *
  * The index order MUST match the image order used when compiling
  * targets.mind (see public/compile.html — the built-in button compiles
@@ -60,12 +65,12 @@ export const targetRegistry = {
   0: {
     instrumentId: INSTRUMENT_ID,
     mode: AR_MODES.INSTRUMENT,
-    markerImage: '/assets/ar/marker-seruling.png',
+    markerImage: '/assets/ar/marker-seruling-kartu.png',
   },
   1: {
     instrumentId: INSTRUMENT_ID,
     mode: AR_MODES.CONCEPT,
-    markerImage: '/assets/ar/marker-gelombang.jpeg',
+    markerImage: '/assets/ar/marker-gelombang-kartu.png',
   },
   2: {
     instrumentId: INSTRUMENT_ID,

@@ -13,24 +13,45 @@ Alat musik: **Bambu Sorume Baasi** — Kolaka, Sulawesi Tenggara.
 Satu marker = satu tampilan AR. Urutan index di bawah **harus sama** dengan
 urutan gambar saat kompilasi dan dengan `src/features/ar/services/targetRegistry.js`:
 
-| Index | Gambar marker (dicetak) | Yang muncul saat discan          |
-| ----- | ----------------------- | -------------------------------- |
-| 0     | `marker-seruling.png`   | Model 3D + nama alat musik       |
-| 1     | `marker-gelombang.jpeg` | Konsep bunyi (gelombang) + audio |
-| 2     | `marker-video.png`      | Video memainkan                  |
+| Index | Gambar marker (**ini yang dicetak**) | Yang muncul saat discan          |
+| ----- | ------------------------------------ | -------------------------------- |
+| 0     | `marker-seruling-kartu.png`          | Model 3D + nama alat musik       |
+| 1     | `marker-gelombang-kartu.png`         | Konsep bunyi (gelombang) + audio |
+| 2     | `marker-video.png`                   | Video memainkan                  |
 
-### Catatan tracking untuk `marker-gelombang.jpeg`
+### Kenapa pakai versi kartu
 
-Foto ini objek mulus di atas latar hampir polos, jadi titik fitur yang bisa
-dipakai MindAR sedikit (9 dan 4 titik tracking, dibanding 24/17 pada
-`marker-seruling.png`). Hasil uji pencocokan: dari 5 variasi jarak/kemiringan,
-hanya cocok saat gambar **memenuhi layar dan dipegang lurus**.
+`marker-seruling.png` dan `marker-gelombang.jpeg` adalah **foto asli** yang
+dipakai di dalam kartu — keduanya tetap disimpan di folder ini sebagai sumber
+gambar, tapi bukan itu yang dicetak.
 
-Cara memakainya: cetak besar, dekatkan kamera sampai gambar hampir memenuhi
-layar, dan jaga HP sejajar dengan kertas. Kalau mau yang lebih mudah dilacak,
-pakai gambar bergaya kartu (foto + teks + bingkai) — contohnya ada di
-`public/marker-gelombang.png`; tinggal pindahkan ke folder ini, ganti nama file
-di `targetRegistry.js` + `compile.html`, lalu kompilasi ulang.
+Foto polos (objek mulus di atas latar hampir kosong) sulit dilacak MindAR
+karena titik fiturnya sedikit. Dengan ditambahi bingkai, judul, dan teks,
+titik tracking-nya naik banyak:
+
+| Gambar                       | Titik tracking |
+| ---------------------------- | -------------- |
+| `marker-gelombang.jpeg`      | 9 / 4          |
+| `marker-gelombang-kartu.png` | 19 / 14        |
+| `marker-seruling.png`        | 24 / 17        |
+| `marker-seruling-kartu.png`  | 28 / 25        |
+
+Kartunya dibuat potret 1000x1400 karena model 3D diskalakan terhadap **lebar**
+marker; marker yang lebih tinggi daripada lebarnya membuat model tetap berada
+di dalam area cetak.
+
+### Kenapa layout kedua kartu sengaja dibuat berbeda
+
+Versi pertama memakai layout yang sama untuk kedua kartu (hanya beda warna,
+judul, dan foto). Hasilnya kartu gelombang **terbaca sebagai marker seruling**
+pada 3 dari 7 variasi framing — bagi MindAR keduanya terlalu mirip. Karena itu
+sekarang tata letaknya dibedakan: kartu 1 judul di atas + strip blok hitam
+vertikal di kiri, kartu 2 judul di bawah + angka besar berongga + garis
+gelombang + strip blok horizontal. Pola blok hitamnya pun berbeda untuk tiap
+kartu.
+
+Kalau nanti menambah marker baru, jangan menyalin layout kartu yang sudah ada —
+ubah susunannya, lalu uji ulang supaya tidak saling tertukar.
 
 `targets.mind` di folder ini sudah berisi ketiga marker tersebut, jadi normalnya
 tidak perlu kompilasi ulang.

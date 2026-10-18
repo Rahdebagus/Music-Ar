@@ -54,11 +54,16 @@ npm run preview
 Alat musik: **Bambu Sorume Baasi** — Kolaka, Sulawesi Tenggara.
 Setiap marker memunculkan mode yang berbeda:
 
-| Index | Gambar marker                           | Yang muncul                      |
-| ----- | --------------------------------------- | -------------------------------- |
-| 0     | `public/assets/ar/marker-seruling.png`   | Model 3D + nama alat musik       |
-| 1     | `public/assets/ar/marker-gelombang.jpeg` | Konsep bunyi (gelombang) + audio |
-| 2     | `public/assets/ar/marker-video.png`      | Video memainkan                  |
+| Index | Gambar marker (**yang dicetak**)              | Yang muncul                      |
+| ----- | --------------------------------------------- | -------------------------------- |
+| 0     | `public/assets/ar/marker-seruling-kartu.png`   | Model 3D + nama alat musik       |
+| 1     | `public/assets/ar/marker-gelombang-kartu.png`  | Konsep bunyi (gelombang) + audio |
+| 2     | `public/assets/ar/marker-video.png`            | Video memainkan                  |
+
+Marker 0 dan 1 berbentuk **kartu**: foto aslinya diberi bingkai, judul, dan
+teks supaya jauh lebih mudah dilacak MindAR (foto polos di latar kosong
+titik fiturnya sedikit). Foto aslinya tetap tersimpan di folder yang sama
+sebagai sumber gambar. Detail angkanya ada di `public/assets/ar/README.md`.
 
 `public/assets/ar/targets.mind` **sudah dikompilasi** dari ketiga marker itu
 (urutannya sama dengan `src/features/ar/services/targetRegistry.js`), jadi AR
