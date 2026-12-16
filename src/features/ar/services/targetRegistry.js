@@ -47,7 +47,7 @@ export const MODE_META = {
   concept: {
     label: 'Konsep Bunyi',
     icon: '🌊',
-    hint: 'Animasi gelombang, sumber getaran, dan suara instrumen.',
+    hint: 'Infografis resonansi bambu yang bergerak: tiupan, gelombang stasioner, dan bunyi keluar dari ujung terbuka.',
   },
   video: {
     label: 'Video Memainkan',

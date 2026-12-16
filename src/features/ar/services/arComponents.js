@@ -1,3 +1,5 @@
+import { drawResonance } from '../wave/resonanceAnimation.js';
+
 /**
  * Registers custom A-Frame components used by the AR scene.
  * Call once, after A-Frame + MindAR are loaded (see useMindAR).
@@ -22,7 +24,9 @@
  */
 export function registerARComponents() {
   const AFRAME = typeof window !== 'undefined' ? window.AFRAME : null;
-  if (!AFRAME || AFRAME.components['ar-model-control']) return;
+  if (!AFRAME) return;
+  if (!AFRAME.components['resonance-infographic']) registerResonanceInfographic(AFRAME);
+  if (AFRAME.components['ar-model-control']) return;
   const THREE = AFRAME.THREE;
 
   AFRAME.registerComponent('ar-model-control', {
@@ -299,6 +303,100 @@ export function registerARComponents() {
       window.removeEventListener('mousemove', this.onMouseMove);
       window.removeEventListener('mouseup', this.onMouseUp);
       c.removeEventListener('wheel', this.onWheel);
+    },
+  });
+}
+
+/**
+ * `resonance-infographic`: the "Prinsip Resonansi pada Bambu" picture as a
+ * square plane on the marker, with its moving parts (breath, standing wave,
+ * sound arcs — see wave/resonanceAnimation.js) on a transparent canvas
+ * texture just in front of it.
+ *
+ * Only the overlay is redrawn, at `fps`, and only while the marker is being
+ * tracked (MindAR hides the target entity when it is lost), so an idle
+ * marker costs nothing.
+ */
+function registerResonanceInfographic(AFRAME) {
+  const THREE = AFRAME.THREE;
+
+  const srgb = (tex) => {
+    if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+    else if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  };
+
+  AFRAME.registerComponent('resonance-infographic', {
+    schema: {
+      src: { type: 'string' },
+      // Plane width in marker widths (the marker is 1 unit wide).
+      width: { default: 1 },
+      fps: { default: 30 },
+      // Overlay canvas resolution; smaller = cheaper texture uploads.
+      overlaySize: { default: 1024 },
+      speed: { default: 1 },
+    },
+
+    init() {
+      const { width, overlaySize, src } = this.data;
+      this.group = new THREE.Group();
+      this.geometry = new THREE.PlaneGeometry(width, width);
+
+      this.baseMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const base = new THREE.Mesh(this.geometry, this.baseMaterial);
+      this.group.add(base);
+      if (src) {
+        new THREE.TextureLoader().load(src, (tex) => {
+          if (!this.baseMaterial) return; // removed while loading
+          this.baseMaterial.map = srgb(tex);
+          this.baseMaterial.needsUpdate = true;
+        });
+      }
+
+      this.canvas = document.createElement('canvas');
+      this.canvas.width = this.canvas.height = overlaySize;
+      this.ctx = this.canvas.getContext('2d');
+      this.overlayTexture = srgb(new THREE.CanvasTexture(this.canvas));
+      this.overlayMaterial = new THREE.MeshBasicMaterial({
+        map: this.overlayTexture,
+        transparent: true,
+        depthWrite: false,
+      });
+      const overlay = new THREE.Mesh(this.geometry, this.overlayMaterial);
+      overlay.position.z = 0.003; // just in front of the picture
+      overlay.renderOrder = 1;
+      this.group.add(overlay);
+
+      this.el.setObject3D('mesh', this.group);
+      this.lastDraw = -Infinity;
+      this._draw(0);
+    },
+
+    _tracked() {
+      for (let o = this.el.object3D; o; o = o.parent) if (!o.visible) return false;
+      return true;
+    },
+
+    _draw(timeMs) {
+      drawResonance(this.ctx, timeMs / 1000, this.canvas.width, { speed: this.data.speed });
+      this.overlayTexture.needsUpdate = true;
+    },
+
+    tick(time) {
+      if (time - this.lastDraw < 1000 / this.data.fps) return;
+      if (!this._tracked()) return;
+      this.lastDraw = time;
+      this._draw(time);
+    },
+
+    remove() {
+      this.el.removeObject3D('mesh');
+      this.geometry.dispose();
+      this.baseMaterial.map?.dispose();
+      this.baseMaterial.dispose();
+      this.overlayTexture.dispose();
+      this.overlayMaterial.dispose();
+      this.baseMaterial = null;
     },
   });
 }

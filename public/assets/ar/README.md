@@ -16,7 +16,7 @@ urutan gambar saat kompilasi dan dengan `src/features/ar/services/targetRegistry
 | Index | Gambar marker (**ini yang dicetak**) | Yang muncul saat discan          |
 | ----- | ------------------------------------ | -------------------------------- |
 | 0     | `marker-seruling-kartu.png`          | Model 3D + nama alat musik       |
-| 1     | `marker-gelombang-kartu.png`         | Konsep bunyi (gelombang) + audio |
+| 1     | `marker-gelombang-kartu.png`         | Infografis resonansi bambu (bergerak) + audio |
 | 2     | `marker-video.png`                   | Video memainkan                  |
 
 ### Kenapa pakai versi kartu
@@ -77,3 +77,12 @@ tidak perlu kompilasi ulang.
   mengganti marker, pakai gambar bergaya kartu (foto + teks + bingkai).
 - `target-suling.png` adalah target uji bawaan lama; tidak dipakai lagi oleh
   `targets.mind` saat ini.
+
+## Infografis resonansi (marker gelombang)
+
+`resonansi-bambu.png` adalah gambar "Prinsip Resonansi pada Bambu" dari
+klien yang tampil di atas marker gelombang. **Busur gelombang bunyi di ujung
+terbuka sudah dihapus dari file ini** karena busurnya digambar bergerak oleh
+kode (`src/features/ar/wave/resonanceAnimation.js`), bersama aliran tiupan
+dan gelombang stasioner di dalam bambu. Kalau gambarnya diganti, posisi
+animasi (koordinat piksel di file .js itu) harus disesuaikan juga.

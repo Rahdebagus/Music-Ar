@@ -315,7 +315,7 @@ export function ARScene({ lowPerf = false, preferInstrumentId, onExit }) {
                   <InstrumentOverlay instrument={inst} />
                 )}
                 {cfg.mode === AR_MODES.CONCEPT && (
-                  <ConceptOverlay instrument={inst} lowPerf={lowPerf} />
+                  <ConceptOverlay lowPerf={lowPerf} />
                 )}
                 {cfg.mode === AR_MODES.VIDEO && <VideoOverlay index={i} />}
 
