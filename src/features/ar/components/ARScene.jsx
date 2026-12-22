@@ -249,7 +249,7 @@ export function ARScene({ lowPerf = false, preferInstrumentId, onExit }) {
   const starting = status === 'checking' || status === 'starting';
 
   return (
-    <div className="fixed inset-0 z-50 bg-black">
+    <div className="ar-stage fixed inset-0 z-50 overflow-hidden bg-black">
       {/* Hidden, lazy videos used as textures for Mode 3 planes. */}
       <div
         aria-hidden="true"

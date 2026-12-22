@@ -197,3 +197,17 @@ body {
 .animate-ping-ring {
   animation: ar-ping-ring 1.6s ease-out infinite;
 }
+
+/* ------------------------------------------------------------------ */
+/* MindAR camera feed. MindAR appends its <video> straight into the AR */
+/* stage and sizes it (inline px) to COVER the stage, i.e. wider or    */
+/* taller than the screen, and the 3D camera is set up for exactly that */
+/* size. Tailwind's preflight caps every video at max-width: 100%,      */
+/* which squeezed the feed to ~82% and shifted it, so the AR content    */
+/* no longer sat on the marker. Undo the cap for that video only.       */
+/* ------------------------------------------------------------------ */
+.ar-stage > video {
+  max-width: none;
+  max-height: none;
+  object-fit: fill;
+}
