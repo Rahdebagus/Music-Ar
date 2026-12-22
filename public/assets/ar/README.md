@@ -81,7 +81,8 @@ tidak perlu kompilasi ulang.
 ## Infografis resonansi (marker gelombang)
 
 `resonansi-bambu.png` adalah gambar "Prinsip Resonansi pada Bambu" dari
-klien yang tampil di atas marker gelombang. **Busur gelombang bunyi di ujung
+klien yang tampil di atas marker gelombang, berlatar putih (versi PNG
+transparan dari klien diratakan ke putih). **Busur gelombang bunyi di ujung
 terbuka sudah dihapus dari file ini** karena busurnya digambar bergerak oleh
 kode (`src/features/ar/wave/resonanceAnimation.js`), bersama aliran tiupan
 dan gelombang stasioner di dalam bambu. Kalau gambarnya diganti, posisi
