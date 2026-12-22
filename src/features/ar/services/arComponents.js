@@ -17,10 +17,11 @@ import { drawResonance } from '../wave/resonanceAnimation.js';
  *   - Mouse (desktop): drag to rotate, wheel to scale.
  *   - resetTransform(): back to the default pose.
  *
- * The measurement is done in the entity's own space (each geometry box is
- * mapped through `inverse(el.object3D.matrixWorld) * mesh.matrixWorld`), so
- * the marker's tracking matrix can never leak into it — that is what made an
- * earlier recentring attempt fling the model off-screen.
+ * The measurement is done in the entity's own space by chaining the local
+ * matrices from each mesh up to the model root, so the marker's tracking
+ * matrix can never leak into it — not even when the GLB loads before the
+ * marker has been seen (then that matrix is no real pose, and measuring
+ * through it left the model small and off-centre on phones).
  */
 export function registerARComponents() {
   const AFRAME = typeof window !== 'undefined' ? window.AFRAME : null;
@@ -141,25 +142,28 @@ export function registerARComponents() {
     /** Move the model's bounding-box centre onto the marker origin and work
      *  out the scale that makes its longest side `fit` marker-widths. */
     _centerAndFit(mesh) {
-      const obj = this.el.object3D;
       mesh.position.set(0, 0, 0);
-      obj.updateMatrixWorld(true);
 
-      // Each geometry box, expressed in the entity's own space — free of the
-      // marker/tracking transform above us.
-      const toLocal = new THREE.Matrix4().copy(obj.matrixWorld).invert();
+      // Each geometry box, expressed in the entity's own space by chaining
+      // the LOCAL matrices from the mesh up to (and including) the model
+      // root. World matrices are deliberately not used: when the GLB
+      // finishes loading before the marker has been tracked, MindAR's
+      // target matrix is not a real pose yet, and going through its
+      // inverse gave a garbage box — the model then kept the small fallback
+      // scale, off-centre, while the anatomy labels pointed at where the
+      // fitted model should be.
       const box = new THREE.Box3();
-      const tmp = new THREE.Matrix4();
+      const rel = new THREE.Matrix4();
       mesh.traverse((o) => {
         if (!o.isMesh || !o.geometry) return;
         if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
         if (!o.geometry.boundingBox) return;
-        o.updateWorldMatrix(true, false);
-        box.union(
-          o.geometry.boundingBox
-            .clone()
-            .applyMatrix4(tmp.multiplyMatrices(toLocal, o.matrixWorld))
-        );
+        rel.identity();
+        for (let n = o; n; n = n === mesh ? null : n.parent) {
+          n.updateMatrix();
+          rel.premultiply(n.matrix);
+        }
+        box.union(o.geometry.boundingBox.clone().applyMatrix4(rel));
       });
       if (box.isEmpty()) return; // keep the fallback base scale
 
@@ -430,7 +434,7 @@ function registerPartLabel(AFRAME) {
       // Plate width, so the line starts at the plate's edge, not its middle.
       width: { default: 0.4 },
       color: { type: 'color', default: '#1c1917' },
-      lineRadius: { default: 0.0045 },
+      lineRadius: { default: 0.006 },
       dotRadius: { default: 0.016 },
       // Radius (fitted model units) of a dark disc drawn ON the model at the
       // anchor, facing `normal`; 0 = none. Used for the blow hole, which the
