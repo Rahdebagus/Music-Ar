@@ -21,12 +21,17 @@ export function ConceptOverlay({ lowPerf = false }) {
           card's printed bamboo photo shows through as a second bamboo. The
           patch is the card's own colour and covers card px x 30–970,
           y 188–1190 (photo frame down to the subtitle), leaving the card's
-          border, header and name line visible around the picture. */}
+          border, header and name line visible around the picture. Its colour
+          is read live from the camera at plain-paper spots of the card (above
+          the photo frame, and between the name and SCAN) by ar-camera-tint,
+          so it matches the paper under the room's light instead of showing
+          as a white box; #fdfaf5 is only the starting colour. */}
       <a-plane
         position="0 0.011 0.005"
         width="0.94"
         height="1.002"
         material="shader: flat; color: #fdfaf5"
+        ar-camera-tint="samples: -0.35, 0.535, -0.15, 0.535, 0.05, 0.535, 0.2, 0.535, 0.14, -0.545, 0.2, -0.545"
       ></a-plane>
       <a-entity
         position="0 0 0.01"

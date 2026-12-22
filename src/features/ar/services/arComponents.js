@@ -29,6 +29,7 @@ export function registerARComponents() {
   if (!AFRAME.components['resonance-infographic']) registerResonanceInfographic(AFRAME);
   if (!AFRAME.components['ar-part-label']) registerPartLabel(AFRAME);
   if (!AFRAME.components['ar-face-camera']) registerFaceCamera(AFRAME);
+  if (!AFRAME.components['ar-camera-tint']) registerCameraTint(AFRAME);
   if (AFRAME.components['ar-model-control']) return;
   const THREE = AFRAME.THREE;
 
@@ -594,6 +595,115 @@ function registerFaceCamera(AFRAME) {
       obj.parent.getWorldQuaternion(pq).invert();
       camera.getWorldQuaternion(cq);
       obj.quaternion.copy(pq.multiply(cq));
+    },
+  });
+}
+
+/**
+ * `ar-camera-tint`: keeps a plane's colour equal to what the camera shows of
+ * the printed card around it, so a patch covering part of the card (the
+ * gelombang card's bamboo photo) blends into the paper instead of showing as
+ * a bright box. A fixed colour cannot do this: the same paper looks white,
+ * grey or yellow depending on the room's light and the phone's exposure.
+ *
+ * `samples` are points of plain paper on the card, in target-local units
+ * (x y pairs, marker = 1 unit wide, origin at the card centre). A few times a
+ * second they are projected to the screen, read from the camera video, and
+ * averaged; the plane's colour eases toward that average.
+ */
+function registerCameraTint(AFRAME) {
+  const THREE = AFRAME.THREE;
+
+  AFRAME.registerComponent('ar-camera-tint', {
+    schema: {
+      samples: { type: 'array', default: [] },
+      interval: { default: 200 },
+    },
+
+    init() {
+      this.last = -Infinity;
+      this.color = null; // current [r, g, b] 0..255, null until first sample
+      this.canvas = document.createElement('canvas');
+      this.ctx = this.canvas.getContext('2d', { willReadFrequently: true });
+      this.v = new THREE.Vector3();
+    },
+
+    _points() {
+      const n = this.data.samples.map(Number);
+      const out = [];
+      for (let i = 0; i + 1 < n.length; i += 2) out.push([n[i], n[i + 1]]);
+      return out;
+    },
+
+    _video() {
+      const sys = this.el.sceneEl.systems['mindar-image-system'];
+      const v = sys?.video || this.el.sceneEl.parentElement?.querySelector('video');
+      return v && v.readyState >= 2 && v.videoWidth ? v : null;
+    },
+
+    tick(time) {
+      if (time - this.last < this.data.interval) return;
+      this.last = time;
+      for (let o = this.el.object3D; o; o = o.parent) if (!o.visible) return;
+
+      const video = this._video();
+      const cam = this.el.sceneEl.camera;
+      const target = this.el.object3D.parent;
+      const mesh = this.el.getObject3D('mesh');
+      if (!video || !cam || !target || !mesh) return;
+
+      // Downscaled copy of the current camera frame to read pixels from.
+      const W = 480;
+      const H = Math.max(1, Math.round((W * video.videoHeight) / video.videoWidth));
+      if (this.canvas.width !== W || this.canvas.height !== H) {
+        this.canvas.width = W;
+        this.canvas.height = H;
+      }
+      try {
+        this.ctx.drawImage(video, 0, 0, W, H);
+      } catch {
+        return;
+      }
+
+      const canvasRect = this.el.sceneEl.canvas.getBoundingClientRect();
+      const videoRect = video.getBoundingClientRect();
+      if (!videoRect.width || !videoRect.height) return;
+
+      target.updateMatrixWorld();
+      const readings = [];
+      for (const [x, y] of this._points()) {
+        this.v.set(x, y, 0);
+        target.localToWorld(this.v);
+        this.v.project(cam);
+        if (this.v.z > 1 || Math.abs(this.v.x) > 1 || Math.abs(this.v.y) > 1) continue;
+        // NDC → page pixels → position in the (cover-fitted) video element.
+        const sx = canvasRect.left + ((this.v.x + 1) / 2) * canvasRect.width;
+        const sy = canvasRect.top + ((1 - this.v.y) / 2) * canvasRect.height;
+        const px = Math.round(((sx - videoRect.left) / videoRect.width) * W);
+        const py = Math.round(((sy - videoRect.top) / videoRect.height) * H);
+        if (px < 1 || py < 1 || px >= W - 1 || py >= H - 1) continue;
+        const d = this.ctx.getImageData(px - 1, py - 1, 3, 3).data;
+        let r = 0, g = 0, b = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          r += d[i];
+          g += d[i + 1];
+          b += d[i + 2];
+        }
+        const n = d.length / 4;
+        readings.push([r / n, g / n, b / n]);
+      }
+      if (!readings.length) return;
+      // Median by brightness: a spot that lands on print, a shadow or a
+      // glare (tracking is never pixel-exact) does not pull the colour off.
+      readings.sort((a, b) => a[0] + a[1] + a[2] - (b[0] + b[1] + b[2]));
+      const next = readings[readings.length >> 1];
+      // Ease toward the new reading so the patch does not flicker with noise.
+      this.color = this.color
+        ? this.color.map((c, i) => c + (next[i] - c) * 0.4)
+        : next;
+      const [cr, cg, cb] = this.color;
+      if (THREE.SRGBColorSpace) mesh.material.color.setRGB(cr / 255, cg / 255, cb / 255, THREE.SRGBColorSpace);
+      else mesh.material.color.setRGB(cr / 255, cg / 255, cb / 255);
     },
   });
 }
