@@ -26,6 +26,8 @@ export function registerARComponents() {
   const AFRAME = typeof window !== 'undefined' ? window.AFRAME : null;
   if (!AFRAME) return;
   if (!AFRAME.components['resonance-infographic']) registerResonanceInfographic(AFRAME);
+  if (!AFRAME.components['ar-part-label']) registerPartLabel(AFRAME);
+  if (!AFRAME.components['ar-face-camera']) registerFaceCamera(AFRAME);
   if (AFRAME.components['ar-model-control']) return;
   const THREE = AFRAME.THREE;
 
@@ -397,6 +399,189 @@ function registerResonanceInfographic(AFRAME) {
       this.overlayTexture.dispose();
       this.overlayMaterial.dispose();
       this.baseMaterial = null;
+    },
+  });
+}
+
+/**
+ * `ar-part-label`: one anatomy label beside the 3D model, like a textbook
+ * diagram. Put it on an entity (positioned where the label should sit,
+ * relative to the marker) next to the `ar-model-control` model, with the
+ * label's plate + text as children.
+ *
+ *   - The whole label always turns to face the camera, so the text stays
+ *     readable from any angle.
+ *   - A leader line runs from the plate's edge to `anchor`, a point on the
+ *     model, ending in a dot. The anchor is given in the model's fitted
+ *     space (marker widths, before the model is turned), so the line keeps
+ *     pointing at the right spot while the user rotates or zooms the model.
+ *   - With `normal` set, line and dot fade when that spot faces away from
+ *     the camera (e.g. the blow hole once the tube is turned round).
+ *   - Hidden until the model (or its placeholder) is there.
+ */
+function registerPartLabel(AFRAME) {
+  const THREE = AFRAME.THREE;
+  const UP = new THREE.Vector3(0, 1, 0);
+
+  AFRAME.registerComponent('ar-part-label', {
+    schema: {
+      anchor: { type: 'vec3' },
+      normal: { type: 'vec3', default: { x: 0, y: 0, z: 0 } },
+      // Plate width, so the line starts at the plate's edge, not its middle.
+      width: { default: 0.4 },
+      color: { type: 'color', default: '#1c1917' },
+      lineRadius: { default: 0.0045 },
+      dotRadius: { default: 0.016 },
+      // Radius (fitted model units) of a dark disc drawn ON the model at the
+      // anchor, facing `normal`; 0 = none. Used for the blow hole, which the
+      // solid-colour material otherwise paints the same colour as the wall.
+      mark: { default: 0 },
+    },
+
+    init() {
+      const c = new THREE.Color(this.data.color);
+      // Drawn over everything: a line hidden inside the bamboo is no help.
+      const mat = (color) =>
+        new THREE.MeshBasicMaterial({ color, transparent: true, depthTest: false });
+      this.lineMat = mat(c);
+      this.dotMat = mat(c);
+      this.ringMat = mat(new THREE.Color('#ffffff'));
+
+      this.line = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 6), this.lineMat);
+      this.ring = new THREE.Mesh(new THREE.CircleGeometry(this.data.dotRadius * 1.6, 20), this.ringMat);
+      this.dot = new THREE.Mesh(new THREE.CircleGeometry(this.data.dotRadius, 20), this.dotMat);
+      this.line.renderOrder = 10;
+      this.ring.renderOrder = 11;
+      this.dot.renderOrder = 12;
+      this.leader = new THREE.Group();
+      this.leader.add(this.line, this.ring, this.dot);
+      this.el.setObject3D('leader', this.leader);
+
+      if (this.data.mark > 0) {
+        this.markMat = new THREE.MeshBasicMaterial({ color: '#2a1a0c' });
+        this.markMesh = new THREE.Mesh(new THREE.CircleGeometry(1, 24), this.markMat);
+      }
+
+      this.v = {
+        anchor: new THREE.Vector3(),
+        start: new THREE.Vector3(),
+        cam: new THREE.Vector3(),
+        normal: new THREE.Vector3(),
+        dir: new THREE.Vector3(),
+        q: new THREE.Quaternion(),
+        pq: new THREE.Quaternion(),
+      };
+      this.el.object3D.visible = false;
+    },
+
+    _model() {
+      if (!this.modelEl || !this.modelEl.isConnected) {
+        this.modelEl = this.el.parentEl?.querySelector('[ar-model-control]') || null;
+      }
+      return this.modelEl;
+    },
+
+    tick() {
+      const modelEl = this._model();
+      const ctrl = modelEl?.components?.['ar-model-control'];
+      const ready =
+        ctrl && (modelEl.getObject3D('mesh') || modelEl.getObject3D('placeholder'));
+      const obj = this.el.object3D;
+      obj.visible = Boolean(ready);
+      if (!ready) return;
+      if (
+        this.markMesh &&
+        (this.markMesh.parent !== modelEl.object3D || this._markBase !== ctrl.base)
+      ) {
+        this._placeMark(modelEl, ctrl);
+      }
+      const camera = this.el.sceneEl.camera;
+      if (!camera) return;
+      const { anchor, start, cam, normal, dir, q, pq } = this.v;
+
+      // 1. Face the camera: world rotation = camera's world rotation.
+      obj.parent.getWorldQuaternion(pq).invert();
+      camera.getWorldQuaternion(q);
+      obj.quaternion.copy(pq.multiply(q));
+      obj.updateMatrixWorld(true);
+
+      // 2. Anchor: fitted model space -> the model entity's local space
+      //    (its scale is base * zoom) -> world -> this label's space.
+      const a = this.data.anchor;
+      anchor.set(a.x, a.y, a.z).divideScalar(ctrl.base || 1);
+      modelEl.object3D.localToWorld(anchor);
+      camera.getWorldPosition(cam);
+      let facing = 1;
+      const n = this.data.normal;
+      if (n.x || n.y || n.z) {
+        modelEl.object3D.getWorldQuaternion(q);
+        normal.set(n.x, n.y, n.z).applyQuaternion(q);
+        facing = normal.dot(dir.subVectors(cam, anchor)) >= 0 ? 1 : 0.25;
+      }
+      obj.worldToLocal(anchor);
+
+      // 3. Line from the plate edge nearest the anchor to the anchor.
+      const half = this.data.width / 2;
+      start.set(anchor.x < 0 ? -half : half, 0, 0);
+      dir.subVectors(anchor, start);
+      const len = dir.length();
+      this.line.position.copy(start).addScaledVector(dir, 0.5);
+      this.line.quaternion.setFromUnitVectors(UP, dir.normalize());
+      this.line.scale.set(this.data.lineRadius, len, this.data.lineRadius);
+      this.ring.position.copy(anchor);
+      this.dot.position.copy(anchor);
+      this.lineMat.opacity = this.dotMat.opacity = this.ringMat.opacity = facing;
+    },
+
+    /** The dark disc lives in the model's own space, so it turns and zooms
+     *  with the model. Re-placed if the fitted scale changes (GLB replacing
+     *  the placeholder). */
+    _placeMark(modelEl, ctrl) {
+      const base = ctrl.base || 1;
+      const { anchor: a, normal: n, mark } = this.data;
+      const m = this.markMesh;
+      const nrm = new THREE.Vector3(n.x, n.y, n.z);
+      if (nrm.lengthSq() === 0) nrm.set(0, 0, 1);
+      nrm.normalize();
+      // Lifted a hair off the curved wall so it is not swallowed by it.
+      m.position.set(a.x, a.y, a.z).addScaledVector(nrm, 0.004).divideScalar(base);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), nrm);
+      m.scale.setScalar(mark / base);
+      this._markBase = base;
+      modelEl.object3D.add(m);
+    },
+
+    remove() {
+      if (this.markMesh) {
+        this.markMesh.parent?.remove(this.markMesh);
+        this.markMesh.geometry.dispose();
+        this.markMat.dispose();
+      }
+      this.el.removeObject3D('leader');
+      this.line.geometry.dispose();
+      this.ring.geometry.dispose();
+      this.dot.geometry.dispose();
+      this.lineMat.dispose();
+      this.dotMat.dispose();
+      this.ringMat.dispose();
+    },
+  });
+}
+
+/** `ar-face-camera`: keeps an entity (e.g. a title plate) turned towards the
+ *  camera, whatever angle the marker is seen from. */
+function registerFaceCamera(AFRAME) {
+  const THREE = AFRAME.THREE;
+  const pq = new THREE.Quaternion();
+  const cq = new THREE.Quaternion();
+  AFRAME.registerComponent('ar-face-camera', {
+    tick() {
+      const camera = this.el.sceneEl.camera;
+      const obj = this.el.object3D;
+      if (!camera || !obj.parent) return;
+      obj.parent.getWorldQuaternion(pq).invert();
+      camera.getWorldQuaternion(cq);
+      obj.quaternion.copy(pq.multiply(cq));
     },
   });
 }

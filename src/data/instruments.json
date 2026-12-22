@@ -44,6 +44,17 @@
         "description": "Rotan yang dililitkan pada ujung tabung agar bambu tidak mudah pecah saat ditiup dan dibawa bermain.",
         "position": { "x": 0.3, "y": -0.05, "z": 0.02 }
       }
-    ]
+    ],
+    "modelLabels": {
+      "_note": "Label anatomi di sekitar model 3D (marker bentuk). anchor = titik pada model [x, y, z] dalam satuan lebar marker (model tegak, lubang tiup di sisi +x); normal = arah permukaan titik itu, untuk meredupkan garis saat titiknya membelakangi kamera; mark = jari-jari tanda gelap di model (untuk lubang tiup); at = posisi label [x, y] di atas marker.",
+      "title": "Anatomi Tabung Bambu Resonator",
+      "labels": [
+        { "text": "Ujung Atas\nTerbuka", "anchor": [0, 0.8, 0], "at": [0.62, 0.86] },
+        { "text": "Badan Tabung Bambu\n(Resonator)", "anchor": [0.095, 0.3, 0.055], "normal": [0.87, 0, 0.5], "at": [-0.72, 0.42] },
+        { "text": "Serat Bambu Alami", "anchor": [0.095, -0.05, -0.055], "normal": [0.87, 0, -0.5], "at": [0.68, 0.06] },
+        { "text": "Lubang Suara Samping /\nLubang Tiup", "anchor": [0.11, -0.64, 0], "normal": [1, 0, 0], "mark": 0.042, "at": [0.8, -0.5] },
+        { "text": "Dasar Buku Bambu\n(Sekat)", "anchor": [0, -0.79, 0], "at": [-0.7, -0.82] }
+      ]
+    }
   }
 ]
