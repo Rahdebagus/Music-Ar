@@ -16,11 +16,24 @@ const INFOGRAPHIC_SRC = '/assets/ar/resonansi-bambu.png';
  */
 export function ConceptOverlay({ lowPerf = false }) {
   return (
-    <a-entity
-      position="0 0 0.01"
-      resonance-infographic={`src: ${assetUrl(INFOGRAPHIC_SRC)}; width: 1; fps: ${
-        lowPerf ? 20 : 30
-      }; overlaySize: ${lowPerf ? 512 : 1024}`}
-    ></a-entity>
+    <>
+      {/* The infographic has no background of its own, so without this the
+          card's printed bamboo photo shows through as a second bamboo. The
+          patch is the card's own colour and covers card px x 30–970,
+          y 188–1190 (photo frame down to the subtitle), leaving the card's
+          border, header and name line visible around the picture. */}
+      <a-plane
+        position="0 0.011 0.005"
+        width="0.94"
+        height="1.002"
+        material="shader: flat; color: #fdfaf5"
+      ></a-plane>
+      <a-entity
+        position="0 0 0.01"
+        resonance-infographic={`src: ${assetUrl(INFOGRAPHIC_SRC)}; width: 1; fps: ${
+          lowPerf ? 20 : 30
+        }; overlaySize: ${lowPerf ? 512 : 1024}`}
+      ></a-entity>
+    </>
   );
 }
