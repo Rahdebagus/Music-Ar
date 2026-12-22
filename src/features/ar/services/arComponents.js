@@ -348,13 +348,21 @@ function registerResonanceInfographic(AFRAME) {
       this.group = new THREE.Group();
       this.geometry = new THREE.PlaneGeometry(width, width);
 
-      this.baseMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      // Transparent PNG: only the drawing covers the marker, no backdrop. Kept
+      // invisible until the texture loads so no blank square flashes first.
+      this.baseMaterial = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0,
+      });
       const base = new THREE.Mesh(this.geometry, this.baseMaterial);
       this.group.add(base);
       if (src) {
         new THREE.TextureLoader().load(src, (tex) => {
           if (!this.baseMaterial) return; // removed while loading
           this.baseMaterial.map = srgb(tex);
+          this.baseMaterial.opacity = 1;
           this.baseMaterial.needsUpdate = true;
         });
       }
